@@ -21,9 +21,7 @@ type Player struct {
 	score       uint32
 }
 
-const playerScale = 1
-
-var (
+const (
 	maxAngle = 0.5
 	minAngle = -0.5
 )
@@ -41,7 +39,7 @@ func genPlayer() Player {
 
 	return Player{
 		y:           int32(screenH / 2),
-		x:           int32(screenH/2) - 20,
+		x:           int32(screenH / 2),
 		speed:       0,
 		angle:       0,
 		playerColor: playerColor,
@@ -68,7 +66,7 @@ func (self *Player) update() {
 
 	self.y = self.y + self.speed
 
-	maxY := max(int32(screenH)-45, 0)
+	maxY := max(int32(screenH), 0)
 
 	self.angle = float32(
 		math.Max(
@@ -88,8 +86,8 @@ func (self *Player) update() {
 }
 
 func (self *Player) bounds() rect {
-	w := float32(self.imgSrc.Bounds().Dx()) * playerScale
-	h := float32(self.imgSrc.Bounds().Dy()) * playerScale
+	w := float32(self.imgSrc.Bounds().Dx())
+	h := float32(self.imgSrc.Bounds().Dy())
 
 	return rect{
 		x: float32(self.x),

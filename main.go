@@ -13,27 +13,33 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-const (
-	populationSize = 50
-)
-
 var (
-	pipeSpawnRate float64
-	mutationRate  float64
-	screenW       int
-	screenH       int
-	gForce        int
-	maxFallSpeed  int
-	maxJumpForce  int
-	pipeSpaceSize int
-	pipeSpeed     int
-	generation    = 0
+	// Layout
+	screenW int
+	screenH int
+
+	// Speed Constants
+	gForce       int32
+	maxFallSpeed int64
+	maxJumpForce int64
+
+	// Pipe Config
+	pipeWidth         float32
+	pipeSpeed         int64
+	pipeSpaceSize     int32
+	pipeSpawnDistance int
+	maxPipeAmount     int
+
+	// Generation config
+	mutationRate   float64
+	populationSize int
+	generation     = 0
 )
 
 type Game struct {
 	player         Player
-	pipe           Pipe
-	individuals    [populationSize]Aliquis
+	pipes          []Pipe
+	individuals    []Aliquis
 	bestIndividual Aliquis
 	finish         bool
 	isTrainig      bool
@@ -50,7 +56,14 @@ func (g *Game) collides(p *Player) bool {
 		return true
 	}
 
-	return slices.ContainsFunc(g.pipe.bounds(), player.intersects)
+	haveCollide := false
+
+	for _, pipe := range g.pipes {
+		haveCollide = slices.ContainsFunc(pipe.bounds(), player.intersects)
+		break
+	}
+
+	return haveCollide
 }
 
 func displayFish(p *Player, screen *ebiten.Image) {
@@ -63,11 +76,10 @@ func displayFish(p *Player, screen *ebiten.Image) {
 
 	p.imgOptions.GeoM.Reset()
 	p.imgOptions.GeoM.Translate(-w/2, -h/2)
-	p.imgOptions.GeoM.Scale(playerScale, playerScale)
 	p.imgOptions.GeoM.Rotate(float64(p.angle))
 	p.imgOptions.GeoM.Translate(
-		float64(p.x)+w*playerScale/2,
-		float64(p.y)+h*playerScale/2,
+		float64(p.x)+w,
+		float64(p.y)+h,
 	)
 
 	screen.DrawImage(p.imgSrc, p.imgOptions)
@@ -100,7 +112,7 @@ func (g *Game) reset() {
 		generation++
 	}
 
-	g.pipe = genPipe()
+	g.pipes = []Pipe{}
 	g.finish = false
 }
 
@@ -125,7 +137,7 @@ func (g *Game) Update() error {
 		g.player.getPoints(1)
 	} else
 
-	//Aliquis
+	// Aliquis
 	{
 		contIsOver := 0
 		for i := range g.individuals {
@@ -136,7 +148,7 @@ func (g *Game) Update() error {
 				continue
 			}
 
-			aliquis.update(g.pipe.y)
+			aliquis.update(g.pipes)
 
 			if g.collides(&aliquis.avatar) {
 				aliquis.died = true
@@ -152,7 +164,28 @@ func (g *Game) Update() error {
 		}
 	}
 
-	g.pipe.update()
+	// Pipes
+	for i := range len(g.pipes) {
+		g.pipes[i].update()
+	}
+
+	if len(g.pipes) < maxPipeAmount && len(g.pipes) > 0 {
+		firstPipeIndex := getFirstPipeIndex(g.pipes)
+		lastPipeIndex := getLastPipeIndex(g.pipes)
+		lastPipe := g.pipes[lastPipeIndex]
+
+		if screenW-int(lastPipe.x) > pipeSpawnDistance {
+			newPipe := genPipe()
+
+			if g.pipes[firstPipeIndex].x < 0 {
+				g.pipes[firstPipeIndex] = newPipe
+			} else {
+				g.pipes = append(g.pipes, genPipe())
+			}
+		}
+	} else if len(g.pipes) == 0 {
+		g.pipes = append(g.pipes, genPipe())
+	}
 
 	return nil
 }
@@ -169,10 +202,13 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	} else {
 		displayFish(&g.player, screen)
 	}
-	g.pipe.displayPipe(screen)
+
+	for _, pipe := range g.pipes {
+		pipe.displayPipe(screen)
+	}
 
 	if g.finish {
-		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", screenW/2-70, screenH/2)
+		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", screenW/2, screenH/2)
 	}
 }
 
@@ -199,8 +235,7 @@ func main() {
 	var (
 		isTraining  bool
 		player      Player
-		individuals [populationSize]Aliquis
-		pipe        Pipe
+		individuals []Aliquis
 	)
 
 	if len(os.Args) > 1 {
@@ -210,19 +245,18 @@ func main() {
 	if !isTraining {
 		player = genPlayer()
 	} else {
-		for i := 0; i <= populationSize-1; i++ {
-			individuals[i] = genAliquis(rand.Float64()*0.01, rand.Float64()*0.01)
+		for _ = range populationSize {
+			tempAliquis := genAliquis(rand.Float64()*0.01, rand.Float64()*0.01)
+			individuals = append(individuals, tempAliquis)
 		}
 	}
 
-	pipe = genPipe()
-
 	ebiten.SetWindowSize(screenW, screenH)
-	ebiten.SetWindowTitle("Flap-Bird")
+	ebiten.SetWindowTitle("Flap-Fish")
 
 	game := &Game{
 		player:      player,
-		pipe:        pipe,
+		pipes:       []Pipe{},
 		individuals: individuals,
 		isTrainig:   isTraining,
 	}

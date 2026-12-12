@@ -43,8 +43,24 @@ func (self *Aliquis) willJump(pipeY int32) {
 	}
 }
 
-func (self *Aliquis) update(pipeY int32) {
-	self.avatar.speed = max(min(self.avatar.speed+int32(gForce), int32(maxFallSpeed)), -int32(maxJumpForce))
+func getNextPipeY(pipes []Pipe, aliquisX int32) int32 {
+	nextPipeX := int32(screenW)
+	nextPipeY := int32(screenW)
+
+	for _, pipe := range pipes {
+		segPonto := pipe.x + pipeSpaceSize
+
+		if aliquisX < segPonto && nextPipeX < segPonto {
+			nextPipeX = segPonto
+			nextPipeY = pipe.y
+		}
+	}
+
+	return nextPipeY
+}
+
+func (self *Aliquis) update(pipes []Pipe) {
+	self.avatar.speed = max(min(self.avatar.speed+gForce, int32(maxFallSpeed)), -int32(maxJumpForce))
 
 	self.avatar.y = self.avatar.y + self.avatar.speed
 
@@ -66,5 +82,7 @@ func (self *Aliquis) update(pipeY int32) {
 		self.avatar.y = maxY
 	}
 
-	self.willJump(pipeY)
+	self.willJump(
+		getNextPipeY(pipes, self.avatar.x),
+	)
 }

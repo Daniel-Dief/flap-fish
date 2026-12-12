@@ -105,7 +105,7 @@ Os parâmetros do jogo podem ser alterados no arquivo `.env`:
 
 | Parâmetro | Configuração atual | Descrição |
 |---|---:|---|
-| `PIPE_SPAWN_RATE` | `0.5` | Parâmetro carregado pela configuração; não utilizado pelo fluxo atual |
+| `PIPE_SPAWN_DISTANCE` | `0.5` | Parâmetro carregado pela configuração; não utilizado pelo fluxo atual |
 | `SCREEN_WIDTH` | `1200` | Largura da janela |
 | `SCREEN_HEIGHT` | `600` | Altura da janela |
 | `GRAVITY_FORCE` | `1` | Força aplicada pela gravidade |
