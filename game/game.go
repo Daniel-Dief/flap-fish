@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"flapfish/config"
+	"flapfish/neural"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -60,12 +61,19 @@ func Run(args []string) error {
 		return err
 	}
 
-	game, err := New(cfg, len(args) > 1 && args[1] == "train")
+	isTraining := len(args) > 1 && args[1] == "train"
+
+	game, err := New(cfg, isTraining)
 	if err != nil {
 		return err
 	}
 
-	ebiten.SetWindowSize(cfg.ScreenW, cfg.ScreenH)
+	trueH := cfg.ScreenH
+	if isTraining {
+		trueH += 200
+	}
+
+	ebiten.SetWindowSize(cfg.ScreenW, trueH)
 	ebiten.SetWindowTitle("Flap-Fish")
 
 	return ebiten.RunGame(game)
@@ -243,6 +251,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		for i := range g.individuals {
 			displayFish(&g.individuals[i].avatar, screen)
 		}
+		neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW)
 	} else {
 		displayFish(&g.player, screen)
 	}
@@ -257,5 +266,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 }
 
 func (g *Game) Layout(_, _ int) (int, int) {
-	return g.cfg.ScreenW, g.cfg.ScreenH
+	trueH := g.cfg.ScreenH
+	if g.isTraining {
+		trueH = g.cfg.ScreenH + 200
+	}
+
+	return g.cfg.ScreenW, trueH
 }
