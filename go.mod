@@ -1,4 +1,4 @@
-module main.go
+module flapfish
 
 go 1.27.1
 

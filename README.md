@@ -22,7 +22,7 @@ Antes da primeira execução, instale as dependências e confirme que o módulo 
 
 ```bash
 go mod download
-go run .
+go build .
 ```
 
 ## Executando o Jogo
@@ -37,7 +37,7 @@ Pressione a tecla **Espaço** para fazer o personagem subir. A partida termina q
 
 ## Executando os Treinos
 
-O modo de treinamento inicia uma população de 50 indivíduos e permite que o sistema avalie diferentes combinações de coeficientes.
+O modo de treinamento inicia uma população definida por `POPULATION_SIZE` (atualmente 150 indivíduos) e permite que o sistema avalie diferentes combinações de coeficientes.
 
 ```bash
 go run . train
@@ -101,31 +101,34 @@ Durante o treinamento, os novos coeficientes são calculados a partir dos melhor
 
 ## Configuração
 
-Os parâmetros do jogo podem ser alterados no arquivo `.env`:
+Os parâmetros do jogo podem ser alterados no arquivo `.env`. Variáveis de ambiente com o mesmo nome têm prioridade sobre o arquivo.
 
 | Parâmetro | Configuração atual | Descrição |
 |---|---:|---|
-| `PIPE_SPAWN_DISTANCE` | `0.5` | Parâmetro carregado pela configuração; não utilizado pelo fluxo atual |
 | `SCREEN_WIDTH` | `1200` | Largura da janela |
 | `SCREEN_HEIGHT` | `600` | Altura da janela |
 | `GRAVITY_FORCE` | `1` | Força aplicada pela gravidade |
 | `MAX_FALL_SPEED` | `10` | Velocidade máxima de queda |
 | `MAX_JUMP_FORCE` | `10` | Velocidade máxima de subida |
-| `PIPE_SPACE_SIZE` | `50` | Altura do espaço entre os canos |
+| `PIPE_SPAWN_DISTANCE` | `400` | Distância para surgimento de novos canos |
+| `PIPE_WIDTH` | `50` | Largura dos canos |
+| `PIPE_SPACE_SIZE` | `150` | Altura do espaço entre os canos |
 | `PIPE_SPEED` | `10` | Velocidade horizontal dos canos |
+| `MAX_PIPE_AMOUNT` | `5` | Quantidade máxima de canos em tela |
 | `MUTATION_RATE` | `0.05` | Taxa de mutação dos coeficientes |
+| `POPULATION_SIZE` | `150` | Quantidade de indivíduos por geração |
 
 ## Estrutura do Projeto
 
-| Arquivo | Responsabilidade |
+| Caminho | Responsabilidade |
 |---|---|
-| `main.go` | Inicialização da aplicação, atualização do estado e modos de jogo |
-| `player.go` | Comportamento do personagem controlado pelo usuário |
-| `aliquis.go` | Implementação dos indivíduos e do modelo experimental |
-| `pipes.go` | Criação e movimentação dos obstáculos |
-| `collision.go` | Estruturas e verificações de colisão |
-| `config.go` | Leitura das configurações do arquivo `.env` |
-| `assets/player.png` | Imagem utilizada pelo personagem |
+| `main.go` | Ponto de entrada da aplicação |
+| `config/` | Leitura e validação das configurações de `.env` |
+| `game/` | Estado da partida, jogador, canos, colisões e treinamento |
+| `geom/` | Retângulos e verificação de interseção |
+| `helpers/` | Utilitários diversos, como geração de cores |
+| `game/assets/player.png` | Sprite do personagem (embutido no binário) |
+| `results.csv` | Saída gerada pelo modo de treinamento (ignorada pelo Git) |
 
 ## Licença
 

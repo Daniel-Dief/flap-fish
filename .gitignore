@@ -19,6 +19,12 @@ coverage.xml
 *.coverprofile
 profile.cov
 
+# Saídas geradas pelo treinamento
+results.csv
+
+# Binário gerado em sistemas Unix
+/flap-fish
+
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
