@@ -32,7 +32,6 @@ var (
 	playerImageErr  error
 )
 
-// Player é o personagem controlado pelo jogador ou por um Aliquis.
 type Player struct {
 	y           int32
 	x           int32
@@ -55,7 +54,6 @@ func genPlayer(cfg config.Settings) (Player, error) {
 	imgOptions := &ebiten.DrawImageOptions{}
 	imgOptions.ColorScale.ScaleWithColor(playerColor)
 
-	// displayFish usa (x+w, y+h) como centro do sprite.
 	bounds := imgSrc.Bounds()
 	w, h := float64(bounds.Dx()), float64(bounds.Dy())
 
@@ -69,7 +67,6 @@ func genPlayer(cfg config.Settings) (Player, error) {
 	}, nil
 }
 
-// loadPlayerImage decodifica o sprite uma única vez, antes de RunGame iniciar.
 func loadPlayerImage() (*ebiten.Image, error) {
 	playerImageOnce.Do(func() {
 		decoded, _, err := image.Decode(bytes.NewReader(playerPNG))
@@ -92,7 +89,6 @@ func (p *Player) size() (float64, float64) {
 	return float64(bounds.Dx()), float64(bounds.Dy())
 }
 
-// advancePlayer aplica gravidade, movimento e limites de tela.
 func advancePlayer(p *Player) {
 	p.speed = max(
 		min(p.speed+p.cfg.GForce, int32(p.cfg.MaxFallSpeed)),
@@ -101,7 +97,6 @@ func advancePlayer(p *Player) {
 	p.y += p.speed
 
 	_, h := p.size()
-	// bounds() usa o canto superior esquerdo do sprite centralizado em (x+w, y+h).
 	minY := -int32(h / 2)
 	maxY := int32(float64(p.cfg.ScreenH) - 3*h/2)
 

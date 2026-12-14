@@ -13,7 +13,6 @@ import (
 
 var pipeColor = color.RGBA{255, 255, 255, 255}
 
-// Pipe representa um par de obstáculos superiores e inferiores.
 type Pipe struct {
 	y   int32
 	x   int32
@@ -62,7 +61,6 @@ func (p *Pipe) update() {
 	p.x -= int32(p.cfg.PipeSpeed)
 }
 
-// pipeExtremes retorna os índices dos canos mais à esquerda e mais à direita.
 func pipeExtremes(pipes []Pipe) (first, last int) {
 	if len(pipes) == 0 {
 		return 0, 0

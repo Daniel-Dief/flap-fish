@@ -6,7 +6,6 @@ import (
 	"flapfish/config"
 )
 
-// Aliquis é um indivíduo usado no modo de treinamento.
 type Aliquis struct {
 	avatar Player
 	n1     float64

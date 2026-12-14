@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// Settings concentra todos os parâmetros ajustáveis da partida.
 type Settings struct {
 	ScreenW           int
 	ScreenH           int
@@ -24,7 +23,6 @@ type Settings struct {
 	PopulationSize    int
 }
 
-// Load lê o arquivo .env e permite que variáveis de ambiente sobrescrevam os valores.
 func Load(path string) (Settings, error) {
 	fileValues, err := readDotEnv(path)
 	if err != nil {

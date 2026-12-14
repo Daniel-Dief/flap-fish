@@ -16,7 +16,6 @@ import (
 
 const resultsFile = "results.csv"
 
-// Game mantém o estado da partida nos modos manual e treinamento.
 type Game struct {
 	cfg            config.Settings
 	player         Player
@@ -55,7 +54,6 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 	return g, nil
 }
 
-// Run carrega as configurações e inicia a janela do jogo.
 func Run(args []string) error {
 	cfg, err := config.Load(".env")
 	if err != nil {
