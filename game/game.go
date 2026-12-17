@@ -1,10 +1,7 @@
 package game
 
 import (
-	"fmt"
 	"image/color"
-	"math/rand/v2"
-	"os"
 	"slices"
 
 	"flapfish/config"
@@ -44,8 +41,18 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 		return g, nil
 	}
 
+	first := neural.FirstNetwork()
+
+	aliquis, err := genAliquis(g.cfg, first)
+
+	if err != nil {
+		return nil, err
+	}
+
+	g.bestIndividual = aliquis
+
 	for range cfg.PopulationSize {
-		aliquis, err := genAliquis(cfg, rand.Float64()*0.01, rand.Float64()*0.01)
+		aliquis, err := genAliquis(cfg, g.bestIndividual.network)
 		if err != nil {
 			return nil, err
 		}
@@ -110,12 +117,8 @@ func (g *Game) reset() error {
 
 	g.selectBest()
 
-	if err := recordResult(g.bestIndividual); err != nil {
-		return err
-	}
-
 	for i := range g.individuals {
-		aliquis, err := genAliquis(g.cfg, g.bestIndividual.n1, g.bestIndividual.n2)
+		aliquis, err := genAliquis(g.cfg, g.bestIndividual.network)
 		if err != nil {
 			return err
 		}
@@ -141,20 +144,6 @@ func (g *Game) selectBest() {
 		g.bestIndividual = best
 		g.hasBest = true
 	}
-}
-
-func recordResult(aliquis Aliquis) error {
-	file, err := os.OpenFile(resultsFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return fmt.Errorf("abrir %s: %w", resultsFile, err)
-	}
-	defer file.Close()
-
-	if _, err := fmt.Fprintf(file, "%f;%f\n", aliquis.n1, aliquis.n2); err != nil {
-		return fmt.Errorf("escrever %s: %w", resultsFile, err)
-	}
-
-	return nil
 }
 
 func (g *Game) Update() error {
@@ -200,7 +189,7 @@ func (g *Game) updateIndividuals() {
 			continue
 		}
 
-		aliquis.update(g.pipes)
+		aliquis.update(g.pipes, g.cfg)
 
 		if g.collides(&aliquis.avatar) {
 			aliquis.died = true
@@ -248,10 +237,16 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(color.RGBA{0, 0, 0, 255})
 
 	if g.isTraining {
+		networkExemple := g.bestIndividual.network
+		networkNil := true
 		for i := range g.individuals {
 			displayFish(&g.individuals[i].avatar, screen)
+			if networkNil && !g.individuals[i].died {
+				networkExemple = g.individuals[i].network
+				networkNil = false
+			}
 		}
-		neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW)
+		neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW, networkExemple)
 	} else {
 		displayFish(&g.player, screen)
 	}

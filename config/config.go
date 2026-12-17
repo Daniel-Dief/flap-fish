@@ -19,7 +19,8 @@ type Settings struct {
 	PipeSpaceSize     int32
 	PipeSpawnDistance int
 	MaxPipeAmount     int
-	MutationRate      float64
+	MutationChance    float64
+	MutationTax       float64
 	PopulationSize    int
 }
 
@@ -92,7 +93,8 @@ func Load(path string) (Settings, error) {
 	setInt32("PIPE_SPACE_SIZE", &s.PipeSpaceSize)
 	setInt("PIPE_SPAWN_DISTANCE", &s.PipeSpawnDistance)
 	setInt("MAX_PIPE_AMOUNT", &s.MaxPipeAmount)
-	setFloat64("MUTATION_RATE", &s.MutationRate)
+	setFloat64("MUTATION_CHANCE", &s.MutationChance)
+	setFloat64("MUTATION_TAX", &s.MutationTax)
 	setInt("POPULATION_SIZE", &s.PopulationSize)
 
 	if len(problems) > 0 {

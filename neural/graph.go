@@ -1,22 +1,16 @@
 package neural
 
 import (
+	"fmt"
 	"image/color"
-	"math/rand/v2"
 
+	"github.com/hajimehoshi/bitmapfont/v4"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-func DisplayGraph(screen *ebiten.Image, graphY, width int) {
-	network := firstNetwork()
-	network.inputs[0].value = rand.Float64()
-	network.inputs[1].value = rand.Float64()
-	network.inputs[2].value = rand.Float64()
-	network.neurons[0].value = rand.Float64()
-	network.neurons[1].value = rand.Float64()
-	network.outputs[0].value = rand.Float64()
-
+func DisplayGraph(screen *ebiten.Image, graphY, width int, network *Network) {
 	vector.FillRect(screen, 0, float32(graphY), float32(width), 200, color.RGBA{18, 18, 24, 255}, false)
 
 	ix := float32(50)
@@ -39,7 +33,7 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int) {
 	// Conexões: entradas -> neurônios
 	for h := range network.neurons {
 		for i := range network.inputs {
-			w := network.synapse[h*len(network.inputs)+i].weight
+			w := network.synapse[0][h*len(network.inputs)+i].weight
 			line := color.RGBA{120, 220, 140, 180}
 			if w < 0 {
 				line = color.RGBA{220, 100, 100, 180}
@@ -49,10 +43,9 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int) {
 	}
 
 	// Conexões: neurônios -> saídas
-	offset := len(network.inputs) * len(network.neurons)
 	for o := range network.outputs {
 		for h := range network.neurons {
-			w := network.synapse[offset+o*len(network.neurons)+h].weight
+			w := network.synapse[1][o*len(network.neurons)+h].weight
 			line := color.RGBA{120, 220, 140, 180}
 			if w < 0 {
 				line = color.RGBA{220, 100, 100, 180}
@@ -61,45 +54,37 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int) {
 		}
 	}
 
+	face := text.NewGoXFace(bitmapfont.Face)
+	drawNode := func(x, y float32, v float64) {
+		fill := color.RGBA{0, 0, 0, 255}
+		txt := color.RGBA{255, 255, 255, 255}
+		if v >= 0.5 {
+			fill = color.RGBA{255, 255, 255, 255}
+			txt = color.RGBA{0, 0, 0, 255}
+		}
+		vector.FillCircle(screen, x, y, 14, fill, false)
+		vector.StrokeCircle(screen, x, y, 14, 2, color.RGBA{240, 240, 240, 255}, false)
+
+		label := fmt.Sprintf("%.2f", v)
+		w, h := text.Measure(label, face, 0)
+		op := &text.DrawOptions{}
+		op.GeoM.Translate(float64(x)-w/2, float64(y)-h/2)
+		op.ColorScale.ScaleWithColor(txt)
+		text.Draw(screen, label, face, op)
+	}
+
 	// Entradas
 	for i := range network.inputs {
-		v := network.inputs[i].value
-		if v < 0 {
-			v = 0
-		}
-		if v > 1 {
-			v = 1
-		}
-		c := uint8(v * 255)
-		vector.FillCircle(screen, ix, iy[i], 10, color.RGBA{c, c, c, 255}, false)
-		vector.StrokeCircle(screen, ix, iy[i], 10, 2, color.RGBA{240, 240, 240, 255}, false)
+		drawNode(ix, iy[i], network.inputs[i].value)
 	}
 
 	// Neurônios
 	for i := range network.neurons {
-		v := network.neurons[i].value
-		if v < 0 {
-			v = 0
-		}
-		if v > 1 {
-			v = 1
-		}
-		c := uint8(v * 255)
-		vector.FillCircle(screen, hx, hy[i], 10, color.RGBA{c, c, c, 255}, false)
-		vector.StrokeCircle(screen, hx, hy[i], 10, 2, color.RGBA{240, 240, 240, 255}, false)
+		drawNode(hx, hy[i], network.neurons[i].value)
 	}
 
 	// Saídas
 	for i := range network.outputs {
-		v := network.outputs[i].value
-		if v < 0 {
-			v = 0
-		}
-		if v > 1 {
-			v = 1
-		}
-		c := uint8(v * 255)
-		vector.FillCircle(screen, ox, oy[i], 10, color.RGBA{c, c, c, 255}, false)
-		vector.StrokeCircle(screen, ox, oy[i], 10, 2, color.RGBA{240, 240, 240, 255}, false)
+		drawNode(ox, oy[i], network.outputs[i].value)
 	}
 }
