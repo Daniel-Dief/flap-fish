@@ -41,7 +41,7 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 		return g, nil
 	}
 
-	first := neural.FirstNetwork()
+	first := neural.LoadNetwork()
 
 	aliquis, err := genAliquis(g.cfg, first)
 
@@ -144,6 +144,8 @@ func (g *Game) selectBest() {
 		g.bestIndividual = best
 		g.hasBest = true
 	}
+
+	neural.SaveNetwork(*g.bestIndividual.network)
 }
 
 func (g *Game) Update() error {
@@ -176,8 +178,6 @@ func (g *Game) updatePlayer() {
 		g.finish = true
 		return
 	}
-
-	g.player.getPoints(1)
 }
 
 func (g *Game) updateIndividuals() {
@@ -196,7 +196,6 @@ func (g *Game) updateIndividuals() {
 			continue
 		}
 
-		aliquis.avatar.getPoints(1)
 		alive++
 	}
 
@@ -240,8 +239,13 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		networkExemple := g.bestIndividual.network
 		networkNil := true
 		for i := range g.individuals {
+			if g.individuals[i].died {
+				continue
+			}
+
 			displayFish(&g.individuals[i].avatar, screen)
-			if networkNil && !g.individuals[i].died {
+
+			if networkNil {
 				networkExemple = g.individuals[i].network
 				networkNil = false
 			}
@@ -256,7 +260,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	}
 
 	if g.finish {
-		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", g.cfg.ScreenW/2, g.cfg.ScreenH/2)
+		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", g.cfg.ScreenW/2-50, g.cfg.ScreenH/2)
 	}
 }
 

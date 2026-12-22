@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 
 	"flapfish/config"
-	"flapfish/geom"
+	"flapfish/helpers"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -32,10 +32,10 @@ func genPipe(cfg config.Settings) Pipe {
 	}
 }
 
-func (p Pipe) bounds() []geom.Rect {
+func (p Pipe) bounds() []helpers.Rect {
 	bottomY := float32(p.y + p.cfg.PipeSpaceSize)
 
-	return []geom.Rect{
+	return []helpers.Rect{
 		{X: float32(p.x), Y: 0, W: p.cfg.PipeWidth, H: float32(p.y)},
 		{X: float32(p.x), Y: bottomY, W: p.cfg.PipeWidth, H: float32(p.cfg.ScreenH) - bottomY},
 	}
@@ -45,7 +45,16 @@ func (p Pipe) display(screen *ebiten.Image) {
 	topY := float32(p.y)
 	bottomY := float32(p.y + p.cfg.PipeSpaceSize)
 
-	vector.FillRect(screen, float32(p.x), 0, p.cfg.PipeWidth, topY, pipeColor, false)
+	vector.FillRect(
+		screen,
+		float32(p.x),
+		0,
+		p.cfg.PipeWidth,
+		topY,
+		pipeColor,
+		false,
+	)
+
 	vector.FillRect(
 		screen,
 		float32(p.x),

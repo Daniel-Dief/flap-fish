@@ -1,0 +1,126 @@
+{
+    "Inputs": [
+        {
+            "Name": "Pipe X",
+            "Value": 0.5
+        },
+        {
+            "Name": "Pipe Y",
+            "Value": 0.62
+        },
+        {
+            "Name": "Fish Y",
+            "Value": 0.5325
+        }
+    ],
+    "Neurons": [
+        {
+            "Name": "Hidden neuron 1",
+            "Value": 0.4205182582499288
+        },
+        {
+            "Name": "Hidden neuron 2",
+            "Value": 0.22750882557889754
+        }
+    ],
+    "Outputs": [
+        {
+            "Name": "Jump",
+            "Value": 0.46518305291863205
+        }
+    ],
+    "Synapse": [
+        [
+            {
+                "StartNode": {
+                    "Name": "Pipe X",
+                    "Value": 0.5
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 1",
+                    "Value": 0.4205182582499288
+                },
+                "Weight": 2.1335837052506497
+            },
+            {
+                "StartNode": {
+                    "Name": "Pipe Y",
+                    "Value": 0.62
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 1",
+                    "Value": 0.4205182582499288
+                },
+                "Weight": -0.36938632523147863
+            },
+            {
+                "StartNode": {
+                    "Name": "Fish Y",
+                    "Value": 0.5325
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 1",
+                    "Value": 0.4205182582499288
+                },
+                "Weight": -2.1754339672483516
+            },
+            {
+                "StartNode": {
+                    "Name": "Pipe X",
+                    "Value": 0.5
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 2",
+                    "Value": 0.22750882557889754
+                },
+                "Weight": -0.5316192195301883
+            },
+            {
+                "StartNode": {
+                    "Name": "Pipe Y",
+                    "Value": 0.62
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 2",
+                    "Value": 0.22750882557889754
+                },
+                "Weight": -1.8966252183549925
+            },
+            {
+                "StartNode": {
+                    "Name": "Fish Y",
+                    "Value": 0.5325
+                },
+                "EndNode": {
+                    "Name": "Hidden neuron 2",
+                    "Value": 0.22750882557889754
+                },
+                "Weight": 0.41180411742365486
+            }
+        ],
+        [
+            {
+                "StartNode": {
+                    "Name": "Hidden neuron 1",
+                    "Value": 0.4205182582499288
+                },
+                "EndNode": {
+                    "Name": "Jump",
+                    "Value": 0.46518305291863205
+                },
+                "Weight": -1.431337368035151
+            },
+            {
+                "StartNode": {
+                    "Name": "Hidden neuron 2",
+                    "Value": 0.22750882557889754
+                },
+                "EndNode": {
+                    "Name": "Jump",
+                    "Value": 0.46518305291863205
+                },
+                "Weight": 2.032492378048941
+            }
+        ]
+    ]
+}

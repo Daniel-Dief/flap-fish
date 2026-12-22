@@ -3,112 +3,113 @@ package neural
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 )
 
 type Network struct {
-	inputs  [3]Node
-	neurons [2]Node
-	outputs [1]Node
-	synapse [][]Synapse
+	Inputs  [3]Node
+	Neurons [2]Node
+	Outputs [1]Node
+	Synapse [][]Synapse
 }
 
 type Node struct {
-	name  string
-	value float64
+	Name  string
+	Value float64
 }
 
 type Synapse struct {
-	startNode *Node
-	endNode   *Node
-	weight    float64
+	StartNode *Node
+	EndNode   *Node
+	Weight    float64
 }
 
 func (self *Node) actFunction() {
-	x := self.value
+	x := self.Value
 	// Mais pra frente podemos inserir o Bias aqui
 	// x += self.bias
 	// Na geração dele deveremos levar enconta a possivel mutação desta variavel tambem
-	self.value = 1 / (1 + math.Exp(-x))
+	self.Value = 1 / (1 + math.Exp(-x))
 }
 
-func FirstNetwork() *Network {
+func BaseNetwork() *Network {
 	n := &Network{
-		inputs: [3]Node{
+		Inputs: [3]Node{
 			{
-				name:  "Pipe X",
-				value: 0,
+				Name:  "Pipe X",
+				Value: 0,
 			},
 			{
-				name:  "Pipe Y",
-				value: 0,
+				Name:  "Pipe Y",
+				Value: 0,
 			},
 			{
-				name:  "Fish Y",
-				value: 0,
-			},
-		},
-		neurons: [2]Node{
-			{
-				name:  "Hidden neuron 1",
-				value: 0,
-			},
-			{
-				name:  "Hidden neuron 2",
-				value: 0,
+				Name:  "Fish Y",
+				Value: 0,
 			},
 		},
-		outputs: [1]Node{
+		Neurons: [2]Node{
 			{
-				name:  "Jump",
-				value: 0,
+				Name:  "Hidden neuron 1",
+				Value: 0,
+			},
+			{
+				Name:  "Hidden neuron 2",
+				Value: 0,
+			},
+		},
+		Outputs: [1]Node{
+			{
+				Name:  "Jump",
+				Value: 0,
 			},
 		},
 	}
 
-	n.synapse = [][]Synapse{
+	n.Synapse = [][]Synapse{
 		{
 
 			{
-				startNode: &n.inputs[0],
-				endNode:   &n.neurons[0],
-				weight:    0.5,
+				StartNode: &n.Inputs[0],
+				EndNode:   &n.Neurons[0],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.inputs[1],
-				endNode:   &n.neurons[0],
-				weight:    0.5,
+				StartNode: &n.Inputs[1],
+				EndNode:   &n.Neurons[0],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.inputs[2],
-				endNode:   &n.neurons[0],
-				weight:    0.5,
+				StartNode: &n.Inputs[2],
+				EndNode:   &n.Neurons[0],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.inputs[0],
-				endNode:   &n.neurons[1],
-				weight:    0.5,
+				StartNode: &n.Inputs[0],
+				EndNode:   &n.Neurons[1],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.inputs[1],
-				endNode:   &n.neurons[1],
-				weight:    0.5,
+				StartNode: &n.Inputs[1],
+				EndNode:   &n.Neurons[1],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.inputs[2],
-				endNode:   &n.neurons[1],
-				weight:    0.5,
+				StartNode: &n.Inputs[2],
+				EndNode:   &n.Neurons[1],
+				Weight:    rand.Float64()*2 - 1,
 			},
 		},
 		{
 			{
-				startNode: &n.neurons[0],
-				endNode:   &n.outputs[0],
-				weight:    0.5,
+				StartNode: &n.Neurons[0],
+				EndNode:   &n.Outputs[0],
+				Weight:    rand.Float64()*2 - 1,
 			},
 			{
-				startNode: &n.neurons[1],
-				endNode:   &n.outputs[0],
-				weight:    0.5,
+				StartNode: &n.Neurons[1],
+				EndNode:   &n.Outputs[0],
+				Weight:    rand.Float64()*2 - 1,
 			},
 		},
 	}
@@ -117,81 +118,96 @@ func FirstNetwork() *Network {
 }
 
 func GenNetwork(base *Network, mutationTax, mutateChance float64) *Network {
-	network := &Network{
-		inputs:  base.inputs,
-		neurons: base.neurons,
-		outputs: base.outputs,
-		synapse: make([][]Synapse, len(base.synapse)),
+	n := &Network{
+		Inputs:  base.Inputs,
+		Neurons: base.Neurons,
+		Outputs: base.Outputs,
 	}
 
-	for layer := range base.synapse {
-		network.synapse[layer] = make([]Synapse, len(base.synapse[layer]))
-		copy(network.synapse[layer], base.synapse[layer])
+	n.Synapse = [][]Synapse{
+		{
+
+			{
+				StartNode: &n.Inputs[0],
+				EndNode:   &n.Neurons[0],
+				Weight:    base.Synapse[0][0].Weight,
+			},
+			{
+				StartNode: &n.Inputs[1],
+				EndNode:   &n.Neurons[0],
+				Weight:    base.Synapse[0][1].Weight,
+			},
+			{
+				StartNode: &n.Inputs[2],
+				EndNode:   &n.Neurons[0],
+				Weight:    base.Synapse[0][2].Weight,
+			},
+			{
+				StartNode: &n.Inputs[0],
+				EndNode:   &n.Neurons[1],
+				Weight:    base.Synapse[0][3].Weight,
+			},
+			{
+				StartNode: &n.Inputs[1],
+				EndNode:   &n.Neurons[1],
+				Weight:    base.Synapse[0][4].Weight,
+			},
+			{
+				StartNode: &n.Inputs[2],
+				EndNode:   &n.Neurons[1],
+				Weight:    base.Synapse[0][5].Weight,
+			},
+		},
+		{
+			{
+				StartNode: &n.Neurons[0],
+				EndNode:   &n.Outputs[0],
+				Weight:    base.Synapse[1][0].Weight,
+			},
+			{
+				StartNode: &n.Neurons[1],
+				EndNode:   &n.Outputs[0],
+				Weight:    base.Synapse[1][1].Weight,
+			},
+		},
 	}
 
-	for layer := range network.synapse {
-		for i := range network.synapse[layer] {
-			s := &network.synapse[layer][i]
-			s.startNode = nodeInNetwork(base, network, s.startNode)
-			s.endNode = nodeInNetwork(base, network, s.endNode)
-		}
-	}
-
-	for i := range network.synapse {
-		for j := range network.synapse[i] {
+	for i := range n.Synapse {
+		for j := range n.Synapse[i] {
 			mutateRoulette := rand.Float64()
 
 			if mutateRoulette >= mutateChance {
 				mutateValue := rand.Float64()*(2*mutationTax) - mutationTax
-				network.synapse[i][j].weight += mutateValue
+				n.Synapse[i][j].Weight += mutateValue
 			}
 		}
 	}
 
-	return network
-}
-
-func nodeInNetwork(base, network *Network, node *Node) *Node {
-	for i := range base.inputs {
-		if node == &base.inputs[i] {
-			return &network.inputs[i]
-		}
-	}
-	for i := range base.neurons {
-		if node == &base.neurons[i] {
-			return &network.neurons[i]
-		}
-	}
-	for i := range base.outputs {
-		if node == &base.outputs[i] {
-			return &network.outputs[i]
-		}
-	}
-	return node
+	return n
 }
 
 func (self *Network) Update(inputs [3]float64) {
 	for i, _ := range inputs {
-		self.inputs[i].value = inputs[i]
+		self.Inputs[i].Value = inputs[i]
 	}
 
-	for n := range self.neurons {
-		self.neurons[n].value = 0
+	for n := range self.Neurons {
+		self.Neurons[n].Value = 0
 	}
 
-	for o := range self.outputs {
-		self.outputs[o].value = 0
+	for o := range self.Outputs {
+		self.Outputs[o].Value = 0
 	}
 
-	for i := range self.synapse {
+	for i := range self.Synapse {
 		var toNormalize []*Node
-		for _, s := range self.synapse[i] {
-			sum := s.startNode.value * s.weight
+		for _, s := range self.Synapse[i] {
+			sum := s.StartNode.Value * s.Weight
 
-			s.endNode.value += sum
+			s.EndNode.Value += sum
 
-			if !containsNode(toNormalize, s.endNode) {
-				toNormalize = append(toNormalize, s.endNode)
+			if !slices.Contains(toNormalize, s.EndNode) {
+				toNormalize = append(toNormalize, s.EndNode)
 			}
 		}
 
@@ -204,8 +220,8 @@ func (self *Network) Update(inputs [3]float64) {
 func (self *Network) OutPuts() [1]bool {
 	var r [1]bool
 
-	for i, out := range self.outputs {
-		r[i] = out.value >= 0.5
+	for i, out := range self.Outputs {
+		r[i] = out.Value >= 0.5
 	}
 
 	return r

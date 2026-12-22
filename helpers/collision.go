@@ -1,4 +1,4 @@
-package geom
+package helpers
 
 type Rect struct {
 	X, Y, W, H float32

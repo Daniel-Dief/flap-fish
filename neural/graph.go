@@ -18,22 +18,22 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int, network *Network) {
 	ox := float32(width - 50)
 
 	iy := [3]float32{}
-	for i := range network.inputs {
-		iy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.inputs)+1))
+	for i := range network.Inputs {
+		iy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.Inputs)+1))
 	}
 	hy := [2]float32{}
-	for i := range network.neurons {
-		hy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.neurons)+1))
+	for i := range network.Neurons {
+		hy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.Neurons)+1))
 	}
 	oy := [1]float32{}
-	for i := range network.outputs {
-		oy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.outputs)+1))
+	for i := range network.Outputs {
+		oy[i] = float32(graphY+20) + float32(i+1)*(160/float32(len(network.Outputs)+1))
 	}
 
 	// Conexões: entradas -> neurônios
-	for h := range network.neurons {
-		for i := range network.inputs {
-			w := network.synapse[0][h*len(network.inputs)+i].weight
+	for h := range network.Neurons {
+		for i := range network.Inputs {
+			w := network.Synapse[0][h*len(network.Inputs)+i].Weight
 			line := color.RGBA{120, 220, 140, 180}
 			if w < 0 {
 				line = color.RGBA{220, 100, 100, 180}
@@ -43,9 +43,9 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int, network *Network) {
 	}
 
 	// Conexões: neurônios -> saídas
-	for o := range network.outputs {
-		for h := range network.neurons {
-			w := network.synapse[1][o*len(network.neurons)+h].weight
+	for o := range network.Outputs {
+		for h := range network.Neurons {
+			w := network.Synapse[1][o*len(network.Neurons)+h].Weight
 			line := color.RGBA{120, 220, 140, 180}
 			if w < 0 {
 				line = color.RGBA{220, 100, 100, 180}
@@ -74,17 +74,17 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int, network *Network) {
 	}
 
 	// Entradas
-	for i := range network.inputs {
-		drawNode(ix, iy[i], network.inputs[i].value)
+	for i := range network.Inputs {
+		drawNode(ix, iy[i], network.Inputs[i].Value)
 	}
 
 	// Neurônios
-	for i := range network.neurons {
-		drawNode(hx, hy[i], network.neurons[i].value)
+	for i := range network.Neurons {
+		drawNode(hx, hy[i], network.Neurons[i].Value)
 	}
 
 	// Saídas
-	for i := range network.outputs {
-		drawNode(ox, oy[i], network.outputs[i].value)
+	for i := range network.Outputs {
+		drawNode(ox, oy[i], network.Outputs[i].Value)
 	}
 }
