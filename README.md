@@ -34,7 +34,7 @@ O modo convencional permite controlar o personagem manualmente:
 go run .
 ```
 
-Pressione **Espaço** para fazer o peixe subir. A partida termina ao colidir com um cano ou com os limites superior/inferior da tela. Após o fim, pressione **Espaço** novamente para reiniciar.
+Pressione **Espaço** para fazer o peixe subir. A partida termina ao colidir com um cano ou com os limites superior/inferior da tela; se o peixe sobreviver por **1 minuto**, morre imediatamente ao atingir esse tempo. Após o fim, pressione **Espaço** novamente para reiniciar.
 
 ## Executando o Treinamento
 
@@ -51,6 +51,8 @@ Ao iniciar o treinamento, `StartScoreGraph` abre **automaticamente uma segunda j
 ```bash
 go run . graph
 ```
+
+Cada indivíduo que completar **1 minuto** sem colidir morre imediatamente, garantindo que a geração avance mesmo que a rede aprenda a sobreviver indefinidamente.
 
 Quando todos os indivíduos morrem, uma nova geração é iniciada automaticamente:
 

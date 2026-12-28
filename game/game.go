@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"slices"
+	"time"
 
 	"flapfish/config"
 	"flapfish/neural"
@@ -12,6 +13,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
+
+const maxSurvivalTime = time.Minute
 
 var generation uint32 = 1
 
@@ -24,6 +27,7 @@ type Game struct {
 	hasBest        bool
 	finish         bool
 	isTraining     bool
+	startedAt      time.Time
 }
 
 func New(cfg config.Settings, isTraining bool) (*Game, error) {
@@ -31,6 +35,7 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 		cfg:        cfg,
 		pipes:      []Pipe{},
 		isTraining: isTraining,
+		startedAt:  time.Now(),
 	}
 
 	if !isTraining {
@@ -117,6 +122,7 @@ func (g *Game) collides(p *Player) bool {
 func (g *Game) reset() error {
 	g.finish = false
 	g.pipes = []Pipe{}
+	g.startedAt = time.Now()
 
 	if !g.isTraining {
 		player, err := genPlayer(g.cfg)
@@ -181,7 +187,16 @@ func (g *Game) Update() error {
 	return nil
 }
 
+func (g *Game) timedOut() bool {
+	return !g.startedAt.IsZero() && time.Since(g.startedAt) >= maxSurvivalTime
+}
+
 func (g *Game) updatePlayer() {
+	if g.timedOut() {
+		g.finish = true
+		return
+	}
+
 	if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
 		g.player.jump()
 	}
@@ -196,10 +211,16 @@ func (g *Game) updatePlayer() {
 
 func (g *Game) updateIndividuals() {
 	alive := 0
+	timedOut := g.timedOut()
 
 	for i := range g.individuals {
 		aliquis := &g.individuals[i]
 		if aliquis.died {
+			continue
+		}
+
+		if timedOut {
+			aliquis.died = true
 			continue
 		}
 
