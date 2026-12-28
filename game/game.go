@@ -73,6 +73,10 @@ func Run(args []string) error {
 		return neural.RunScoreGraph()
 	}
 
+	if len(args) > 1 && args[1] == "clear" {
+		return neural.ClearRegistres()
+	}
+
 	isTraining := len(args) > 1 && args[1] == "train"
 
 	game, err := New(cfg, isTraining)
@@ -246,7 +250,6 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(color.RGBA{0, 0, 0, 255})
 
 	if g.isTraining {
-		networkExemple := g.bestIndividual.network
 		networkNil := true
 		for i := range g.individuals {
 			if g.individuals[i].died {
@@ -256,11 +259,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			displayFish(&g.individuals[i].avatar, screen)
 
 			if networkNil {
-				networkExemple = g.individuals[i].network
+				neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW, g.individuals[i].network)
 				networkNil = false
 			}
 		}
-		neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW, networkExemple)
 	} else {
 		displayFish(&g.player, screen)
 	}

@@ -3,6 +3,7 @@ package neural
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 )
 
@@ -81,4 +82,18 @@ func LoadScoreGraph() ([][]uint32, error) {
 	}
 
 	return points, nil
+}
+
+func ClearRegistres() error {
+	if err := os.Remove(fileNameBest); err != nil {
+		log.Printf("não foi possível apagar %q: %v", fileNameBest, err)
+		return err
+	}
+
+	if err := os.Remove(fileNameResul); err != nil {
+		log.Printf("não foi possível apagar %q: %v", fileNameResul, err)
+		return err
+	}
+
+	return nil
 }
