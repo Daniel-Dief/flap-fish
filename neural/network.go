@@ -16,6 +16,7 @@ type Network struct {
 type Node struct {
 	Name  string
 	Value float64
+	Bias  float64
 }
 
 type Synapse struct {
@@ -26,9 +27,7 @@ type Synapse struct {
 
 func (self *Node) actFunction() {
 	x := self.Value
-	// Mais pra frente podemos inserir o Bias aqui
-	// x += self.bias
-	// Na geração dele deveremos levar enconta a possivel mutação desta variavel tambem
+	x += self.Bias
 	self.Value = 1 / (1 + math.Exp(-x))
 }
 
@@ -38,30 +37,36 @@ func BaseNetwork() *Network {
 			{
 				Name:  "Pipe X",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 			{
 				Name:  "Pipe Y",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 			{
 				Name:  "Fish Y",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 		},
 		Neurons: [2]Node{
 			{
 				Name:  "Hidden neuron 1",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 			{
 				Name:  "Hidden neuron 2",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 		},
 		Outputs: [1]Node{
 			{
 				Name:  "Jump",
 				Value: 0,
+				Bias:  rand.Float64()*2 - 1,
 			},
 		},
 	}
@@ -180,6 +185,24 @@ func GenNetwork(base *Network, mutationTax, mutateChance float64) *Network {
 				mutateValue := rand.Float64()*(2*mutationTax) - mutationTax
 				n.Synapse[i][j].Weight += mutateValue
 			}
+		}
+	}
+
+	for i := range n.Inputs {
+		mutateRoulette := rand.Float64()
+
+		if mutateRoulette >= mutateChance {
+			mutateValue := rand.Float64()*(2*mutationTax) - mutationTax
+			n.Inputs[i].Bias += mutateValue
+		}
+	}
+
+	for i := range n.Neurons {
+		mutateRoulette := rand.Float64()
+
+		if mutateRoulette >= mutateChance {
+			mutateValue := rand.Float64()*(2*mutationTax) - mutationTax
+			n.Neurons[i].Bias += mutateValue
 		}
 	}
 
