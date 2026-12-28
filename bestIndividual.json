@@ -6,27 +6,27 @@
         },
         {
             "Name": "Pipe Y",
-            "Value": 0.62
+            "Value": 0.605
         },
         {
             "Name": "Fish Y",
-            "Value": 0.5325
+            "Value": 0.5675
         }
     ],
     "Neurons": [
         {
             "Name": "Hidden neuron 1",
-            "Value": 0.4205182582499288
+            "Value": 0.23607978418466033
         },
         {
             "Name": "Hidden neuron 2",
-            "Value": 0.22750882557889754
+            "Value": 0.4671258073197576
         }
     ],
     "Outputs": [
         {
             "Name": "Jump",
-            "Value": 0.46518305291863205
+            "Value": 0.4604010617537346
         }
     ],
     "Synapse": [
@@ -38,31 +38,31 @@
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 1",
-                    "Value": 0.4205182582499288
+                    "Value": 0.23607978418466033
                 },
-                "Weight": 2.1335837052506497
+                "Weight": -2.718205010814609
             },
             {
                 "StartNode": {
                     "Name": "Pipe Y",
-                    "Value": 0.62
+                    "Value": 0.605
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 1",
-                    "Value": 0.4205182582499288
+                    "Value": 0.23607978418466033
                 },
-                "Weight": -0.36938632523147863
+                "Weight": -1.1854736097088674
             },
             {
                 "StartNode": {
                     "Name": "Fish Y",
-                    "Value": 0.5325
+                    "Value": 0.5675
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 1",
-                    "Value": 0.4205182582499288
+                    "Value": 0.23607978418466033
                 },
-                "Weight": -2.1754339672483516
+                "Weight": 1.58946343894492
             },
             {
                 "StartNode": {
@@ -71,55 +71,55 @@
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 2",
-                    "Value": 0.22750882557889754
+                    "Value": 0.4671258073197576
                 },
-                "Weight": -0.5316192195301883
+                "Weight": -0.43215403958428356
             },
             {
                 "StartNode": {
                     "Name": "Pipe Y",
-                    "Value": 0.62
+                    "Value": 0.605
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 2",
-                    "Value": 0.22750882557889754
+                    "Value": 0.4671258073197576
                 },
-                "Weight": -1.8966252183549925
+                "Weight": 0.6630797349486273
             },
             {
                 "StartNode": {
                     "Name": "Fish Y",
-                    "Value": 0.5325
+                    "Value": 0.5675
                 },
                 "EndNode": {
                     "Name": "Hidden neuron 2",
-                    "Value": 0.22750882557889754
+                    "Value": 0.4671258073197576
                 },
-                "Weight": 0.41180411742365486
+                "Weight": -0.5581902446375873
             }
         ],
         [
             {
                 "StartNode": {
                     "Name": "Hidden neuron 1",
-                    "Value": 0.4205182582499288
+                    "Value": 0.23607978418466033
                 },
                 "EndNode": {
                     "Name": "Jump",
-                    "Value": 0.46518305291863205
+                    "Value": 0.4604010617537346
                 },
-                "Weight": -1.431337368035151
+                "Weight": 3.2810747671890583
             },
             {
                 "StartNode": {
                     "Name": "Hidden neuron 2",
-                    "Value": 0.22750882557889754
+                    "Value": 0.4671258073197576
                 },
                 "EndNode": {
                     "Name": "Jump",
-                    "Value": 0.46518305291863205
+                    "Value": 0.4604010617537346
                 },
-                "Weight": 2.032492378048941
+                "Weight": -1.9980133445214512
             }
         ]
     ]

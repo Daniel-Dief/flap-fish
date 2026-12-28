@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"image/color"
 	"slices"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-const resultsFile = "results.csv"
+var generation uint32 = 1
 
 type Game struct {
 	cfg            config.Settings
@@ -68,6 +69,10 @@ func Run(args []string) error {
 		return err
 	}
 
+	if len(args) > 1 && args[1] == neural.ScoreGraphArg {
+		return neural.RunScoreGraph()
+	}
+
 	isTraining := len(args) > 1 && args[1] == "train"
 
 	game, err := New(cfg, isTraining)
@@ -78,6 +83,9 @@ func Run(args []string) error {
 	trueH := cfg.ScreenH
 	if isTraining {
 		trueH += 200
+		if err := neural.StartScoreGraph(); err != nil {
+			fmt.Println("não foi possível abrir a janela do gráfico:", err)
+		}
 	}
 
 	ebiten.SetWindowSize(cfg.ScreenW, trueH)
@@ -116,6 +124,8 @@ func (g *Game) reset() error {
 	}
 
 	g.selectBest()
+	neural.SaveScore(g.bestIndividual.avatar.score, generation)
+	generation++
 
 	for i := range g.individuals {
 		aliquis, err := genAliquis(g.cfg, g.bestIndividual.network)

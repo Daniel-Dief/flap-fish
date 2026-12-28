@@ -18,10 +18,6 @@ coverage.txt
 coverage.xml
 *.coverprofile
 profile.cov
-
-# Saídas geradas pelo treinamento
-results.csv
-
 # Binário gerado em sistemas Unix
 /flap-fish
 

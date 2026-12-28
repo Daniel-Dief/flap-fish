@@ -6,7 +6,8 @@ import (
 	"os"
 )
 
-const filename string = "bestIndividual.json"
+const fileNameBest string = "bestIndividual.json"
+const fileNameResul string = "results.json"
 
 func SaveNetwork(network Network) error {
 	data, err := json.MarshalIndent(network, "", "    ")
@@ -14,13 +15,13 @@ func SaveNetwork(network Network) error {
 		return err
 	}
 
-	return os.WriteFile(filename, data, 0644)
+	return os.WriteFile(fileNameBest, data, 0644)
 }
 
 func LoadNetwork() *Network {
 	var network Network
 
-	data, err := os.ReadFile(filename)
+	data, err := os.ReadFile(fileNameBest)
 	if err != nil {
 		network = *BaseNetwork()
 		fmt.Println(err)
@@ -35,4 +36,49 @@ func LoadNetwork() *Network {
 	}
 
 	return &network
+}
+
+func SaveScore(score uint32, genNumber uint32) error {
+	var points [][]uint32
+
+	data, err := os.ReadFile(fileNameResul)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+
+	if len(data) > 0 {
+		if err := json.Unmarshal(data, &points); err != nil {
+			return err
+		}
+	}
+
+	points = append(points, []uint32{genNumber, score})
+
+	data, err = json.MarshalIndent(points, "", "    ")
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(fileNameResul, data, 0644)
+}
+
+func LoadScoreGraph() ([][]uint32, error) {
+	data, err := os.ReadFile(fileNameResul)
+	if os.IsNotExist(err) {
+		return [][]uint32{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var points [][]uint32
+	if len(data) == 0 {
+		return points, nil
+	}
+
+	if err := json.Unmarshal(data, &points); err != nil {
+		return nil, err
+	}
+
+	return points, nil
 }
