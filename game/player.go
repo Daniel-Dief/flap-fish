@@ -7,11 +7,9 @@ import (
 	"image"
 	"image/color"
 	_ "image/png"
-	"math"
 	"sync"
 
 	"flapfish/config"
-	"flapfish/geom"
 	"flapfish/helpers"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -100,35 +98,27 @@ func advancePlayer(p *Player) {
 	minY := -int32(h / 2)
 	maxY := int32(float64(p.cfg.ScreenH) - 3*h/2)
 
-	p.angle = float32(math.Max(
+	p.angle = float32(max(
 		minAngle,
-		math.Min(
+		min(
 			maxAngle,
 			(float64(p.speed)+float64(p.cfg.MaxJumpForce))/20+minAngle,
 		),
 	))
 
-	switch {
-	case p.y < minY:
-		p.y = minY
-	case p.y > maxY:
-		p.y = maxY
-	}
+	p.y = min(max(minY, p.y), maxY)
+	p.score++
 }
 
-func (p *Player) bounds() geom.Rect {
+func (p *Player) bounds() helpers.Rect {
 	w, h := p.size()
 
-	return geom.Rect{
+	return helpers.Rect{
 		X: float32(p.x) + float32(w/2),
 		Y: float32(p.y) + float32(h/2),
 		W: float32(w),
 		H: float32(h),
 	}
-}
-
-func (p *Player) getPoints(points uint32) {
-	p.score += points
 }
 
 func (p *Player) jump() {

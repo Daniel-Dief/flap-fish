@@ -3,18 +3,20 @@ package game
 import (
 	"fmt"
 	"image/color"
-	"math/rand/v2"
-	"os"
 	"slices"
+	"time"
 
 	"flapfish/config"
+	"flapfish/neural"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-const resultsFile = "results.csv"
+const maxSurvivalTime = time.Minute
+
+var generation uint32 = 1
 
 type Game struct {
 	cfg            config.Settings
@@ -25,6 +27,7 @@ type Game struct {
 	hasBest        bool
 	finish         bool
 	isTraining     bool
+	startedAt      time.Time
 }
 
 func New(cfg config.Settings, isTraining bool) (*Game, error) {
@@ -32,6 +35,7 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 		cfg:        cfg,
 		pipes:      []Pipe{},
 		isTraining: isTraining,
+		startedAt:  time.Now(),
 	}
 
 	if !isTraining {
@@ -43,8 +47,18 @@ func New(cfg config.Settings, isTraining bool) (*Game, error) {
 		return g, nil
 	}
 
+	first := neural.LoadNetwork()
+
+	aliquis, err := genAliquis(g.cfg, first)
+
+	if err != nil {
+		return nil, err
+	}
+
+	g.bestIndividual = aliquis
+
 	for range cfg.PopulationSize {
-		aliquis, err := genAliquis(cfg, rand.Float64()*0.01, rand.Float64()*0.01)
+		aliquis, err := genAliquis(cfg, g.bestIndividual.network)
 		if err != nil {
 			return nil, err
 		}
@@ -60,12 +74,30 @@ func Run(args []string) error {
 		return err
 	}
 
-	game, err := New(cfg, len(args) > 1 && args[1] == "train")
+	if len(args) > 1 && args[1] == neural.ScoreGraphArg {
+		return neural.RunScoreGraph()
+	}
+
+	if len(args) > 1 && args[1] == "clear" {
+		return neural.ClearRegistres()
+	}
+
+	isTraining := len(args) > 1 && args[1] == "train"
+
+	game, err := New(cfg, isTraining)
 	if err != nil {
 		return err
 	}
 
-	ebiten.SetWindowSize(cfg.ScreenW, cfg.ScreenH)
+	trueH := cfg.ScreenH
+	if isTraining {
+		trueH += 200
+		if err := neural.StartScoreGraph(); err != nil {
+			fmt.Println("não foi possível abrir a janela do gráfico:", err)
+		}
+	}
+
+	ebiten.SetWindowSize(cfg.ScreenW, trueH)
 	ebiten.SetWindowTitle("Flap-Fish")
 
 	return ebiten.RunGame(game)
@@ -90,6 +122,7 @@ func (g *Game) collides(p *Player) bool {
 func (g *Game) reset() error {
 	g.finish = false
 	g.pipes = []Pipe{}
+	g.startedAt = time.Now()
 
 	if !g.isTraining {
 		player, err := genPlayer(g.cfg)
@@ -101,13 +134,11 @@ func (g *Game) reset() error {
 	}
 
 	g.selectBest()
-
-	if err := recordResult(g.bestIndividual); err != nil {
-		return err
-	}
+	neural.SaveScore(g.bestIndividual.avatar.score, generation)
+	generation++
 
 	for i := range g.individuals {
-		aliquis, err := genAliquis(g.cfg, g.bestIndividual.n1, g.bestIndividual.n2)
+		aliquis, err := genAliquis(g.cfg, g.bestIndividual.network)
 		if err != nil {
 			return err
 		}
@@ -133,20 +164,8 @@ func (g *Game) selectBest() {
 		g.bestIndividual = best
 		g.hasBest = true
 	}
-}
 
-func recordResult(aliquis Aliquis) error {
-	file, err := os.OpenFile(resultsFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return fmt.Errorf("abrir %s: %w", resultsFile, err)
-	}
-	defer file.Close()
-
-	if _, err := fmt.Fprintf(file, "%f;%f\n", aliquis.n1, aliquis.n2); err != nil {
-		return fmt.Errorf("escrever %s: %w", resultsFile, err)
-	}
-
-	return nil
+	neural.SaveNetwork(*g.bestIndividual.network)
 }
 
 func (g *Game) Update() error {
@@ -168,7 +187,16 @@ func (g *Game) Update() error {
 	return nil
 }
 
+func (g *Game) timedOut() bool {
+	return !g.startedAt.IsZero() && time.Since(g.startedAt) >= maxSurvivalTime
+}
+
 func (g *Game) updatePlayer() {
+	if g.timedOut() {
+		g.finish = true
+		return
+	}
+
 	if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
 		g.player.jump()
 	}
@@ -179,12 +207,11 @@ func (g *Game) updatePlayer() {
 		g.finish = true
 		return
 	}
-
-	g.player.getPoints(1)
 }
 
 func (g *Game) updateIndividuals() {
 	alive := 0
+	timedOut := g.timedOut()
 
 	for i := range g.individuals {
 		aliquis := &g.individuals[i]
@@ -192,14 +219,18 @@ func (g *Game) updateIndividuals() {
 			continue
 		}
 
-		aliquis.update(g.pipes)
+		if timedOut {
+			aliquis.died = true
+			continue
+		}
+
+		aliquis.update(g.pipes, g.cfg)
 
 		if g.collides(&aliquis.avatar) {
 			aliquis.died = true
 			continue
 		}
 
-		aliquis.avatar.getPoints(1)
 		alive++
 	}
 
@@ -240,8 +271,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	screen.Fill(color.RGBA{0, 0, 0, 255})
 
 	if g.isTraining {
+		networkNil := true
 		for i := range g.individuals {
+			if g.individuals[i].died {
+				continue
+			}
+
 			displayFish(&g.individuals[i].avatar, screen)
+
+			if networkNil {
+				neural.DisplayGraph(screen, g.cfg.ScreenH, g.cfg.ScreenW, g.individuals[i].network)
+				networkNil = false
+			}
 		}
 	} else {
 		displayFish(&g.player, screen)
@@ -252,10 +293,15 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	}
 
 	if g.finish {
-		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", g.cfg.ScreenW/2, g.cfg.ScreenH/2)
+		ebitenutil.DebugPrintAt(screen, "Game Over! Press Space", g.cfg.ScreenW/2-50, g.cfg.ScreenH/2)
 	}
 }
 
 func (g *Game) Layout(_, _ int) (int, int) {
-	return g.cfg.ScreenW, g.cfg.ScreenH
+	trueH := g.cfg.ScreenH
+	if g.isTraining {
+		trueH = g.cfg.ScreenH + 200
+	}
+
+	return g.cfg.ScreenW, trueH
 }
