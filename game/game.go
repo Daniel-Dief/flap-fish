@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"flapfish/config"
+	"flapfish/helpers"
 	"flapfish/neural"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -16,7 +17,7 @@ import (
 
 const maxSurvivalTime = time.Minute
 
-var generation uint32 = 1
+var generation int32 = 1
 
 type Game struct {
 	cfg            config.Settings
@@ -103,20 +104,24 @@ func Run(args []string) error {
 	return ebiten.RunGame(game)
 }
 
-func (g *Game) collides(p *Player) bool {
+func (g *Game) collides(p *Player) (bool, int32) {
 	player := p.bounds()
 
 	if player.Y <= 0 || player.Y >= float32(g.cfg.ScreenH)-player.H {
-		return true
+		return true, helpers.DIED_BORDERS
 	}
 
 	for _, pipe := range g.pipes {
 		if slices.ContainsFunc(pipe.bounds(), player.Intersects) {
-			return true
+			if int32(player.Y) >= pipe.y && int32(player.Y) <= pipe.y+g.cfg.PipeSpaceSize {
+				return true, helpers.DIED_MID_PIPE_COLISION
+			} else {
+				return true, helpers.DIED_PIPE_COLISION
+			}
 		}
 	}
 
-	return false
+	return false, 0
 }
 
 func (g *Game) reset() error {
@@ -202,8 +207,9 @@ func (g *Game) updatePlayer() {
 	}
 
 	advancePlayer(&g.player)
+	isDied, _ := g.collides(&g.player)
 
-	if g.collides(&g.player) {
+	if isDied {
 		g.finish = true
 		return
 	}
@@ -220,13 +226,16 @@ func (g *Game) updateIndividuals() {
 		}
 
 		if timedOut {
+			aliquis.avatar.score += helpers.DIED_BY_TIME
 			aliquis.died = true
 			continue
 		}
 
 		aliquis.update(g.pipes, g.cfg)
+		isDied, punish := g.collides(&aliquis.avatar)
 
-		if g.collides(&aliquis.avatar) {
+		if isDied {
+			aliquis.avatar.score += punish
 			aliquis.died = true
 			continue
 		}

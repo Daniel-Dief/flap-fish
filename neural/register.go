@@ -39,8 +39,8 @@ func LoadNetwork() *Network {
 	return &network
 }
 
-func SaveScore(score uint32, genNumber uint32) error {
-	var points [][]uint32
+func SaveScore(score int32, genNumber int32) error {
+	var points [][]int32
 
 	data, err := os.ReadFile(fileNameResul)
 	if err != nil && !os.IsNotExist(err) {
@@ -53,7 +53,7 @@ func SaveScore(score uint32, genNumber uint32) error {
 		}
 	}
 
-	points = append(points, []uint32{genNumber, score})
+	points = append(points, []int32{genNumber, score})
 
 	data, err = json.MarshalIndent(points, "", "    ")
 	if err != nil {
@@ -63,16 +63,16 @@ func SaveScore(score uint32, genNumber uint32) error {
 	return os.WriteFile(fileNameResul, data, 0644)
 }
 
-func LoadScoreGraph() ([][]uint32, error) {
+func LoadScoreGraph() ([][]int32, error) {
 	data, err := os.ReadFile(fileNameResul)
 	if os.IsNotExist(err) {
-		return [][]uint32{}, nil
+		return [][]int32{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	var points [][]uint32
+	var points [][]int32
 	if len(data) == 0 {
 		return points, nil
 	}

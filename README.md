@@ -52,11 +52,11 @@ Ao iniciar o treinamento, `StartScoreGraph` abre **automaticamente uma segunda j
 go run . graph
 ```
 
-Cada indivíduo que completar **1 minuto** sem colidir morre imediatamente, garantindo que a geração avance mesmo que a rede aprenda a sobreviver indefinidamente.
+Cada indivíduo que completar **1 minuto** sem colidir morre imediatamente (recebendo o bônus `DIED_BY_TIME`), garantindo que a geração avance mesmo que a rede aprenda a sobreviver indefinidamente.
 
 Quando todos os indivíduos morrem, uma nova geração é iniciada automaticamente:
 
-1. O indivíduo com maior pontuação (maior tempo sobrevivido) é selecionado e mantido como melhor até agora.
+1. O indivíduo com maior pontuação (tempo sobrevivido ajustado pelas punições/bônus de morte) é selecionado e mantido como melhor até agora.
 2. A rede do melhor indivíduo é salva em `bestIndividual.json`.
 3. O ponto `(geração, pontuação)` é acrescentado a `results.json` por `neural.SaveScore`.
 4. Todos os indivíduos da geração seguinte são criados a partir de cópias mutadas da rede do melhor indivíduo.
@@ -64,6 +64,23 @@ Quando todos os indivíduos morrem, uma nova geração é iniciada automaticamen
 Ao iniciar o treinamento, o programa tenta carregar `bestIndividual.json`. Se o arquivo não existir ou for inválido, uma rede base com pesos aleatórios entre `-1` e `1` é criada.
 
 O contador de gerações começa em `1` a cada execução do modo `train`.
+
+### Sistema de punição (`punish`)
+
+Foi adicionado o mecanismo de **`punish`**, responsável por punir (ou recompensar) cada **Aliquis** de forma diferente dependendo da morte que ele sofre, fazendo com que os indivíduos sejam selecionados de forma mais efetiva a cada geração.
+
+Em vez de avaliar o indivíduo apenas pelo tempo que permaneceu vivo, a pontuação acumulada durante a sobrevivência recebe um ajuste no momento em que ele morre (ou atinge o tempo limite). A função `collides` (`game/game.go`) retorna o valor de `punish` correspondente à causa da colisão, e `updateIndividuals` o soma diretamente à pontuação (`aliquis.avatar.score`) antes de marcá-lo como morto.
+
+Os valores estão definidos como constantes em `helpers/punish.go`:
+
+| Constante | Motivo | Ajuste na pontuação |
+|---|---|---:|
+| `DIED_BORDERS` | Morte por colisão com os limites superior ou inferior da tela | `-1000` |
+| `DIED_PIPE_COLISION` | Morte por colisão com o cano fora da faixa do vão | `-500` |
+| `DIED_MID_PIPE_COLISION` | Morte por colisão com o cano na faixa vertical do vão | `-250` |
+| `DIED_BY_TIME` | Sobrevivência até o limite de 1 minuto (recompensa, não punição) | `+1000` |
+
+Dessa forma, morrer na borda penaliza mais do que colidir em um cano, e colidir fora do vão penaliza mais do que atingir a região do vão. Como as punições podem gerar pontuações negativas, `results.json` e a janela do gráfico passam a registrar também esses valores negativos. No modo manual (`go run .`), o valor de `punish` é ignorado.
 
 ## Modelo da Rede Neural
 
@@ -106,7 +123,7 @@ A função de ativação ainda não possui *bias* (há um comentário indicando 
 | `bestIndividual.json` | Checkpoint em JSON da melhor rede (nós, valores e pesos das sinapses). É lido no início do treinamento e atualizado a cada geração. |
 | `results.json` | Histórico de pontuações por geração, no formato `[[geração, pontuação], ...]`. É gravado a cada nova geração e lido por `neural.LoadScoreGraph` para a janela do gráfico. |
 
-A janela do gráfico (`neural.ScoreGraph`, em `neural/graph.go`) exibe a linha de evolução, os pontos de cada geração, grade com escala automática e destaque para a melhor pontuação. Quando ainda não há dados, mostra uma mensagem de espera até que `results.json` seja criado pelo treinamento.
+A janela do gráfico (`neural.ScoreGraph`, em `neural/graph.go`) exibe a linha de evolução, os pontos de cada geração, grade com escala automática (incluindo pontuações negativas e linha de referência do zero) e destaque para a melhor pontuação. Quando ainda não há dados, mostra uma mensagem de espera até que `results.json` seja criado pelo treinamento.
 
 ## Configuração
 
@@ -134,7 +151,7 @@ Os parâmetros são lidos do arquivo `.env` na raiz do projeto. Variáveis de am
 |---|---|
 | `main.go` | Ponto de entrada; delega a execução para `game.Run` |
 | `config/config.go` | Leitura, prioridade de variáveis de ambiente e validação das configurações |
-| `game/game.go` | Loop do Ebiten, modos manual/treino/gráfico, colisões, seleção do melhor indivíduo e gerações |
+| `game/game.go` | Loop do Ebiten, modos manual/treino/gráfico, colisões e aplicação do `punish`, seleção do melhor indivíduo e gerações |
 | `game/player.go` | Estado e física do peixe (gravidade, pulo, inclinação, pontuação) e carregamento do sprite embutido |
 | `game/pipes.go` | Geração, movimento, limites de colisão e desenho dos canos |
 | `game/aliquis.go` | Agente de treinamento: localização do próximo cano, normalização das entradas e decisão de pulo |
@@ -144,6 +161,7 @@ Os parâmetros são lidos do arquivo `.env` na raiz do projeto. Variáveis de am
 | `neural/graph.go` | Painel da rede neural no treinamento e janela Ebiten do gráfico de progressão das gerações |
 | `helpers/collision.go` | Retângulo e verificação de interseção |
 | `helpers/color.go` | Geração de cores aleatórias para o personagem |
+| `helpers/punish.go` | Constantes de punição/recompensa aplicadas à pontuação conforme a causa da morte do Aliquis |
 | `bestIndividual.json` | Melhor rede neural salva (versionada no repositório) |
 | `results.json` | Histórico de pontuações por geração |
 

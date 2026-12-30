@@ -3,6 +3,7 @@ package neural
 import (
 	"fmt"
 	"image/color"
+	"math"
 	"os"
 	"os/exec"
 
@@ -102,7 +103,7 @@ func DisplayGraph(screen *ebiten.Image, graphY, width int, network *Network) {
 // ScoreGraph é a tela Ebiten que mostra a evolução da pontuação por geração,
 // lida periodicamente de results.json.
 type ScoreGraph struct {
-	points  [][]uint32
+	points  [][]int32
 	loadErr error
 	frame   int
 }
@@ -138,6 +139,25 @@ func (g *ScoreGraph) Layout(_, _ int) (int, int) {
 	return scoreGraphWidth, scoreGraphHeight
 }
 
+// scoreBounds retorna o menor e o maior valor de pontuação registrado,
+// preservando pontuações negativas. Sem dados válidos, retorna 0 e 0.
+func scoreBounds(points [][]int32) (minScore, maxScore float64) {
+	hasPoints := false
+	for _, p := range points {
+		if len(p) < 2 {
+			continue
+		}
+		s := float64(p[1])
+		if !hasPoints {
+			minScore, maxScore, hasPoints = s, s, true
+			continue
+		}
+		minScore = min(minScore, s)
+		maxScore = max(maxScore, s)
+	}
+	return minScore, maxScore
+}
+
 func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 	bg := color.RGBA{18, 18, 24, 255}
 	titleColor := color.RGBA{240, 240, 245, 255}
@@ -169,7 +189,7 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 		score float64
 	}
 	var valid []scorePoint
-	var maxGen, maxScore float64
+	var maxGen float64
 	for _, p := range g.points {
 		if len(p) < 2 {
 			continue
@@ -179,17 +199,15 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 		if sp.gen > maxGen {
 			maxGen = sp.gen
 		}
-		if sp.score > maxScore {
-			maxScore = sp.score
-		}
 	}
+	minScore, maxScore := scoreBounds(g.points)
 
 	subtitle := fmt.Sprintf("Gerações: %d   Melhor pontuação: %.0f", len(valid), maxScore)
 	drawLabel(subtitle, scoreGraphWidth/2, 52, muted, true)
 	drawLabel("ESC ou Q para fechar", scoreGraphWidth/2, scoreGraphHeight-18, muted, true)
 
 	const (
-		left   = 60.0
+		left   = 70.0
 		right  = scoreGraphWidth - 30.0
 		top    = 80.0
 		bottom = scoreGraphHeight - 55.0
@@ -197,13 +215,32 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 	plotW := right - left
 	plotH := bottom - top
 
-	genScale := maxGen
-	if genScale < 1 {
-		genScale = 1
+	genScale := max(1.0, maxGen)
+
+	// A escala vertical acompanha o intervalo real das pontuações, incluindo negativas.
+	scoreMin, scoreMax := minScore, maxScore
+	if len(valid) == 0 {
+		scoreMin, scoreMax = 0, 1
+	} else if scoreMin == scoreMax {
+		pad := max(1.0, math.Abs(scoreMax)*0.1)
+		scoreMin -= pad
+		scoreMax += pad
 	}
-	scoreScale := maxScore
-	if scoreScale < 1 {
-		scoreScale = 1
+	scoreRange := scoreMax - scoreMin
+	showZero := len(valid) > 0 && scoreMin < 0 && scoreMax > 0
+
+	scoreOf := func(t float64) float64 {
+		return scoreMin + t*scoreRange
+	}
+	yOf := func(score float64) float64 {
+		return bottom - ((score - scoreMin) / scoreRange) * plotH
+	}
+	drawRightLabel := func(label string, x, y float64, c color.RGBA) {
+		w, h := text.Measure(label, face, 0)
+		op := &text.DrawOptions{}
+		op.GeoM.Translate(x-w, y-h/2)
+		op.ColorScale.ScaleWithColor(c)
+		text.Draw(screen, label, face, op)
 	}
 
 	const divisions = 5
@@ -211,7 +248,10 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 		t := float64(i) / divisions
 		y := bottom - t*plotH
 		vector.StrokeLine(screen, left, float32(y), right, float32(y), 1, grid, false)
-		drawLabel(fmt.Sprintf("%.0f", t*maxScore), left-10, y, muted, true)
+		value := scoreOf(t)
+		if !showZero || math.Abs(value) >= 0.5 {
+			drawRightLabel(fmt.Sprintf("%.0f", value), left-10, y, muted)
+		}
 
 		x := left + t*plotW
 		vector.StrokeLine(screen, float32(x), top, float32(x), bottom, 1, grid, false)
@@ -221,6 +261,13 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 	vector.StrokeLine(screen, left, top, left, bottom, 2, axis, false)
 	vector.StrokeLine(screen, left, bottom, right, bottom, 2, axis, false)
 	drawLabel("Geração", (left+right)/2, bottom+38, muted, true)
+
+	if showZero {
+		yZero := yOf(0)
+		zeroColor := color.RGBA{200, 200, 220, 255}
+		vector.StrokeLine(screen, left, float32(yZero), right, float32(yZero), 2, zeroColor, false)
+		drawRightLabel("0", left-10, yZero, zeroColor)
+	}
 
 	if len(valid) == 0 {
 		msg := "Aguardando dados em results.json"
@@ -233,7 +280,7 @@ func (g *ScoreGraph) Draw(screen *ebiten.Image) {
 
 	pointPos := func(sp scorePoint) (float32, float32) {
 		x := left + (sp.gen/genScale)*plotW
-		y := bottom - (sp.score/scoreScale)*plotH
+		y := yOf(sp.score)
 		return float32(x), float32(y)
 	}
 

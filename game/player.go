@@ -38,7 +38,7 @@ type Player struct {
 	playerColor color.RGBA
 	imgOptions  *ebiten.DrawImageOptions
 	imgSrc      *ebiten.Image
-	score       uint32
+	score       int32
 	cfg         config.Settings
 }
 
